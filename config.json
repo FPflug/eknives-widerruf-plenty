@@ -1,0 +1,30 @@
+{
+    "formatVersion": 1,
+    "menu": {
+        "Config.tab": {
+            "label": "Config.tab",
+            "formFields": {
+                "active": {
+                    "type": "selectBox",
+                    "required": false,
+                    "label": "Config.activeLabel",
+                    "options": {
+                        "defaultValue": "1",
+                        "selectBoxValues": [
+                            {"value": "1", "caption": "Config.yes"},
+                            {"value": "0", "caption": "Config.no"}
+                        ]
+                    }
+                },
+                "errorMessage": {
+                    "type": "inputText",
+                    "required": false,
+                    "label": "Config.errorMessageLabel",
+                    "options": {
+                        "defaultValue": "Zu dieser Bestellnummer passen Ihr Name bzw. Ihre E-Mail-Adresse nicht. Bitte prüfen Sie Ihre Angaben. Alternativ können Sie Ihren Widerruf jederzeit formlos per E-Mail an info@eknives.de senden."
+                    }
+                }
+            }
+        }
+    }
+}
