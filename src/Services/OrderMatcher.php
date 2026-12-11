@@ -99,7 +99,7 @@ class OrderMatcher
                         return $orderRepo->findOrderById((int)$candidate, ['addresses', 'relations']);
                     });
                     if ($order !== null && (int)$this->val($order, 'id') === (int)$candidate) {
-                        $found[(int)$candidate] = $order;
+                        $found[(int)$candidate] = $this->toArr($order);
                     }
                 } catch (\Throwable $e) {
                     // nicht gefunden
@@ -109,22 +109,17 @@ class OrderMatcher
             // 2. Externe Auftragsnummer (Marktplatz)
             try {
                 $page = $authHelper->processUnguarded(function () use ($orderRepo, $candidate) {
-                    if (method_exists($orderRepo, 'clearFilters')) {
-                        $orderRepo->clearFilters();
-                    }
                     $orderRepo->setFilters(['externalOrderId' => $candidate]);
                     return $orderRepo->searchOrders(1, 10, ['addresses', 'relations']);
                 });
-                if (method_exists($orderRepo, 'clearFilters')) {
-                    $orderRepo->clearFilters();
-                }
+                $orderRepo->setFilters([]);
                 $entries = $page !== null ? $page->getResult() : [];
                 foreach ($entries as $order) {
                     // Nur übernehmen, wenn die Eigenschaft wirklich passt
                     // (falls der Filter einmal nicht greift).
                     if ($this->hasExternalOrderId($order, $candidate)) {
                         $id = (int)$this->val($order, 'id');
-                        $found[$id] = $this->loadFull($authHelper, $orderRepo, $order);
+                        $found[$id] = $this->toArr($this->loadFull($authHelper, $orderRepo, $order));
                     }
                 }
             } catch (\Throwable $e) {
@@ -249,7 +244,7 @@ class OrderMatcher
             'ý' => 'y', 'ÿ' => 'y', 'ž' => 'z', 'ź' => 'z', 'ż' => 'z',
             'š' => 's', 'ś' => 's', 'ř' => 'r', 'ł' => 'l', 'đ' => 'd', 'ğ' => 'g', 'ş' => 's', 'ı' => 'i'
         ];
-        $text = strtr($text, $map);
+        $text = str_replace(array_keys($map), array_values($map), $text);
         // "ae"/"oe"/"ue" ebenfalls auf a/o/u, damit Mueller = Müller
         $text = str_replace(['ae', 'oe', 'ue'], ['a', 'o', 'u'], $text);
         return $text;
@@ -265,12 +260,22 @@ class OrderMatcher
      */
     private function val($source, string $key)
     {
+        $source = $this->toArr($source);
+        return $source[$key] ?? null;
+    }
+
+    /**
+     * Plenty-Modelle in Arrays umwandeln (dynamische Eigenschaften sind im Plugin nicht erlaubt).
+     */
+    private function toArr($source): array
+    {
         if (is_array($source)) {
-            return $source[$key] ?? null;
+            return $source;
         }
         if (is_object($source)) {
-            return $source->{$key} ?? null;
+            $decoded = json_decode(json_encode($source), true);
+            return is_array($decoded) ? $decoded : [];
         }
-        return null;
+        return [];
     }
 }
