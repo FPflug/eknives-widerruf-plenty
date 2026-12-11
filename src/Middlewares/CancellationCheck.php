@@ -24,7 +24,10 @@ class CancellationCheck extends Middleware
     public function before(Request $request)
     {
         $uri = (string)$request->getRequestUri();
-        if (strpos($uri, '/rest/io/cancellation') === false) {
+        if (strpos($uri, 'ekdebug=1') !== false) {
+            header('X-Eknives-Widerruf: aktiv');
+        }
+        if (strpos($uri, 'io/cancellation') === false) {
             return;
         }
 
